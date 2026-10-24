@@ -24,5 +24,7 @@
         <Compile Include="..\CombatExtended\Utilities\SubsequentShotState.cs" Link="SubsequentShots\SubsequentShotState.cs" />
         <Compile Include="..\CombatExtended\Utilities\MeleeStatMath.cs" Link="MeleeStats\MeleeStatMath.cs" />
         <Compile Include="..\CombatExtended\Utilities\BipodVerbState.cs" Link="Bipods\BipodVerbState.cs" />
+        <Compile Include="..\CombatExtended\Utilities\InjurySpillover.cs" Link="Injuries\InjurySpillover.cs" />
+        <Compile Include="..\CombatExtended\Utilities\ArmorDeflection.cs" Link="Injuries\ArmorDeflection.cs" />
     </ItemGroup>
 </Project>

@@ -502,7 +502,7 @@ public static class ArmorUtilityCE
         //However, if it's a partially-penetrating sharp attack, then we're using the blocked values of penetration amount and damage amount instead
         //and because localPenAmount is the sharp attack's remaining penetration amount and localDmgAmount is the sharp attack's remaining damage amount,
         //we have to take that amount away from the base penetration amount and damage amount.
-        float penMulti = (partialPen ? ((dinfo.ArmorPenetrationInt - localPenAmount) * (dinfo.Amount - localDmgAmount) / dinfo.Amount) : localPenAmount) / dinfo.ArmorPenetrationInt;
+        float penMulti = Utilities.ArmorDeflection.PenetrationMultiplier(dinfo.ArmorPenetrationInt, dinfo.Amount, localPenAmount, localDmgAmount, partialPen);
         if (dinfo.Weapon?.projectile is ProjectilePropertiesCE projectile)
         {
             localPenAmount = projectile.armorPenetrationBlunt * penMulti;

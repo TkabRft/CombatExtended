@@ -1492,8 +1492,7 @@ public static partial class CE_Utility
             return;
         }
 
-        float hitPartHealth = lastHitPartHealth;
-        if (hitPartHealth > totalDamage)
+        if (!Utilities.InjurySpillover.TryGetSeverity(totalDamage, lastHitPartHealth, out float severity))
         {
             return;
         }
@@ -1509,11 +1508,7 @@ public static partial class CE_Utility
         hediff_Injury.Part = parent;
         hediff_Injury.sourceDef = dinfo.Weapon;
         hediff_Injury.sourceBodyPartGroup = dinfo.WeaponBodyPartGroup;
-        hediff_Injury.Severity = totalDamage - (hitPartHealth * hitPartHealth / totalDamage);
-        if (hediff_Injury.Severity <= 0f)
-        {
-            hediff_Injury.Severity = 1f;
-        }
+        hediff_Injury.Severity = severity;
         __instance.FinalizeAndAddInjury(pawn, hediff_Injury, dinfo, result);
     }
 
