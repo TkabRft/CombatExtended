@@ -1,6 +1,6 @@
 # Subsequent-shot rebalance
 
-code-synced: 2026-10-22
+code-synced: 2026-10-25
 
 Status: implemented.
 
@@ -42,6 +42,14 @@ The SOS2 ground-defense projectile loop uses the same emission and cancellation 
 
 Existing targeting/reload resets clear all chain history. Disabling the setting or using a magazine-less weapon clears history as well, so excluded shots cannot build a bonus for later use.
 
+## Native warmup ownership
+
+Optional warmup reduction captures a positive native CE turret countdown or the pawn's current `Stance_Warmup` belonging to the exact same verb. Another weapon's stance is not a countdown source. Before calculating a pending multiplier and before applying it, CE verifies that the captured owner and countdown still match. Replaced or unsupported owners discard only unapplied warmup bookkeeping, preserving committed shot history and the existing exclusion/reset rules.
+
+Independently scheduled weapons can intentionally have no pawn warmup stance. For example, [MVCF blocks busy stances for independent verbs](https://raw.githubusercontent.com/Vanilla-Expanded/VanillaExpandedFramework/main/Source/MVCF/PatchSets/PatchSet_IndependentVerbs.cs) and maintains its own component warmup. In that context CE skips this optional reduction without reading the diagnostic `BurstWarmupTicksLeft` getter. It does not manufacture a stance, force warmup completion, borrow a primary weapon's timer, disable the weapon or replace MVCF's scheduler. The getter retains its original error reporting for other invalid callers.
+
+This is a guard for the repeat-shot optimization, not a claim of complete MVCF compatibility. Independent additional-aiming, cooldown and third-party scheduling behavior still need live acceptance. It does not establish that CAI coordination caused the original missing-stance report.
+
 `GameSetupStep_SubsequentShotCurve` initializes both static curves on fresh-game generation and save loading through `CE_SubsequentShotCurve`. Its overrides match the existing pinned reference API and the explosion-curve setup pattern.
 
 ## Settings and persistence
@@ -57,6 +65,8 @@ Chain bookkeeping is transient. At `PostLoadInit`, the verb clears its repeat-sh
 The solution build succeeded against the existing frozen references. The only reported analyzer warnings were the existing xUnit2031 and xUnit2029 warnings in the untouched siege tests.
 
 The standalone test project links the production state helper directly. All 33 cases in [`SubsequentShotTests`](../Source/Tests/SubsequentShotTests.cs) passed, covering angular boundaries, cumulative bonuses and all three floors, shared warmup/aiming snapshots, burst recoil, multiple shots and pellets, failed casts, exclusions, resets, and neutral history after loading. The existing source load-layout test also passed: 34 focused cases total, zero failures.
+
+The ownership correction additionally links the production countdown guard into [`WarmupOwnershipTests`](../Source/Tests/WarmupOwnershipTests.cs). Eleven cases cover missing/foreign stances, repeat calls without diagnostic-getter access, the existing ordinary/aimed/suppressing multipliers, native turret ownership, zero/negative durations, replaced/counting-down owners and zero warmed allocation. The complete standalone suite passes 287 cases; the focused ownership, subsequent-shot, burst and load-layout selection passes 104. Compiled boundary checks verify that the actual reduction method performs ownership admission before creating a pending multiplier and preserves the original diagnostic getter and native emission pipeline. Native game callbacks remain a live boundary.
 
 Changed runtime XML parses, the added settings translation references resolve, and the settings controls use an active listing. The PR's curve definitions and setup step remain unchanged. Existing Scribe keys, fork-specific Rimsenal ammunition changes, siege guards, and the main project's dependency references were checked against the pre-integration baseline. The whitespace check passed.
 
