@@ -57,7 +57,12 @@ public class LaserBeamCE : BulletCE
         graphic.Setup(launcher, equipment, a, b);
 
         bool inView = Find.CameraDriver.CurrentViewRect.Contains(Origin.ToIntVec3());
-        GenSpawn.Spawn(graphic, inView ? Origin.ToIntVec3() : b.ToIntVec3(), Map, WipeMode.Vanish);
+        IntVec3 spawnCell = inView ? Origin.ToIntVec3() : b.ToIntVec3();
+        // The ray endpoint (or a shield reflection) can lie beyond the map edge.
+        // Keep the visual endpoints, but register the graphic in a valid map cell.
+        spawnCell.x = Mathf.Clamp(spawnCell.x, 0, Map.Size.x - 1);
+        spawnCell.z = Mathf.Clamp(spawnCell.z, 0, Map.Size.z - 1);
+        GenSpawn.Spawn(graphic, spawnCell, Map, WipeMode.Vanish);
     }
 
     void SpawnBeamReflections(Vector3 a, Vector3 b, int count)

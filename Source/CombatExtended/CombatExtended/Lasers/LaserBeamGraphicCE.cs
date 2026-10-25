@@ -185,7 +185,7 @@ public class LaserBeamGraphicCE : Thing
                 moteThrown.baseSpeed = decoration.speed;
                 moteThrown.speedJitter = decoration.speedJitter;
                 moteThrown.speedJitterOffset = decoration.speedJitterOffset * i;
-                GenSpawn.Spawn(moteThrown, a.ToIntVec3(), map, WipeMode.Vanish);
+                GenSpawn.Spawn(moteThrown, Position, map, WipeMode.Vanish);
 
                 position += offset;
                 length -= spacing;
