@@ -1,47 +1,32 @@
 # Upstream integration
 
-code-synced: 2026-10-17
+code-synced: 2026-12-26
 
 ## Integrated revision
 
-Status: implemented.
+Merge `1479fddfc` on `TkabRftPatches` joins fork revision `09d019209` and [upstream Development at 458928e3c](https://github.com/CombatExtended-Continued/CombatExtended/commit/458928e3c73f836417a5876a9e6c8fce71dcbc52). It incorporates 254 upstream commits since `979aed6f0`. Combat Extended 17.8.0.0 targets RimWorld 1.7 and keeps package ID `CETeam.CombatExtended`.
 
-The fork branch `TkabRftPatches` integrates `CombatExtended-Continued/CombatExtended`'s `Development` revision `979aed6f0` (2026-10-12), fetched on 2026-10-17. This imports 95 commits beyond the previous fork head `b6dc8e334`, changing 86 upstream files. The mod version advances to 16.7.4.0; the supported game version remains 1.6.
+## Build and compatibility
 
-The merge had no textual conflicts. The two files holding the fork's differences from the common ancestor remain byte-for-byte unchanged:
+The solution targets .NET 10 and RimWorld 1.7.5041. It uses upstream's Harmony 3.0.0-rc.11 and project-specific Publicizer versions, including 2.3.2 for the main assembly. A single `TargetFramework` makes the framework available when NuGet imports Publicizer's build properties. The standalone test executable uses linked production sources and local game and Harmony doubles. It excludes the shared game and Harmony references to avoid conflicting type definitions.
 
-- `ModPatches/Rimsenal Core/Defs/Rimsenal Core/Ammo_GDGrenades.xml`
-- `ModPatches/Rimsenal Core/Patches/Rimsenal Core/Weapons_GD_CE.xml`
+Both Vanilla Gravship Expanded chapters have conditional assemblies. Chapter 2 also references Chapter 1. Upstream disabled the Multiplayer project pending a compatible reference. The load rule remains, but neither the adapter nor its API DLL ships in this build. Treat Multiplayer as unsupported for this revision despite its entry in [SupportedThirdPartyMods.md](../SupportedThirdPartyMods.md).
 
-## Source ownership and integration decisions
+## Runtime integration
 
-- Moving-target prediction and collision changes belong to `ShiftVecReport`, `Verb_LaunchProjectileCE`, and `ProjectileCE`. Collision scans reuse separate cell lists for the outer projectile scan and nested blocker scan.
-- Unique-weapon ammunition changes belong to `AmmoInjector`, `Harmony_CompUniqueWeapon`, and the new `QuestNode_Root_AncientMercenaries_RunInt` postfix. The latter uses the quest slate's `LEADER` and `WEAPON` values to provision spare magazines after quest generation. Magazine initialization in `Harmony_CompUniqueWeapon` is guarded by `!fromSave`.
-- `StatPart_ExtendedMagazine` reports individual trait effects. The integration uses localized trait labels with numeric modifiers instead of upstream's hardcoded English words, and formats negative offsets with a single minus sign. Existing localization keys are unchanged.
-- `HediffComp_Prometheum` guards unspawned pawns before map access. `SuppressionUtility.InterceptorZonesFor` filters both vanilla and registered shield-zone cells to the map bounds.
-- `Defs/Ammo/` owns the ammunition balance and Warhammer recipe-base changes. Optional content stays under its existing or newly registered `ModPatches/` folder; `LoadFolders.xml` gates it by package ID. Compatibility additions are listed in [SupportedThirdPartyMods.md](../SupportedThirdPartyMods.md).
-- `BuildCompat.py` records already-built project outputs and passes matching project references to the existing compiler wrapper. The workspace validation continues to use the prescribed solution build.
+- The fork keeps its [tracking, retargeting and accuracy model](Targeting-and-accuracy.md). Standard and Save Our Ship 2 instant shots pass the firing verb's effective range to `ProjectileCE.RayCast`. The estimate uses the same range selection, including the base-range fallback. Overrides must account for the new optional trailing `effectiveRange` parameter.
+- [Bipod modifiers and previews](Bipod-modifiers.md) retain the fork's baseline calculation. Deploying applies the deployed bonuses once. Retracting restores the undeployed penalties. The fork also retains its [subsequent-shot logic](Subsequent-shot-rebalance.md), [melee stat displays](Melee-stat-displays.md), [lighting recovery](Tactical-lighting-safety.md), [siege builder checks](Siege-builder-safety.md), [armor handling](Zero-armor-apparel.md), and [beam injury](Beam-injury-safety.md) and [graphics](Beam-graphics-safety.md) guards.
+- Rimsenal Core keeps the fork's weapon balance and 25 mm grenade cost. The hybrid and modular rifle patches replace the launcher component for either `CompProperties_EquippableAbility` or `CompProperties_EquippableAbilityReloadable`. Upstream's separate multi-rifle changes remain in effect.
+- The new `vanillaCombatPower` setting defaults to false. Enabling it skips the conditional CE combat-power replacements. Parry counters persist `parries` and `timeoutTick` under the existing collection keys. Projectiles retain `launcherFaction` for hostility checks when the launcher is gone. Existing fork save and settings keys are unchanged.
 
-No project files, package pins, framework targets, third-party reference DLLs, package identity, or existing def identifiers were changed by this integration. No changed C# lines introduce or rename Scribe keys or settings keys. There is no intentional save-format migration. Existing saves still need an in-game check because imported def balance and optional-mod patches affect runtime content.
+## Existing saves
 
-Player-facing behavior is documented in [Upstream updates](../wiki/Upstream-updates.md).
+Impact Weaponry Reloaded replaces the old Impact Weaponry integration. The old sniper ammunition set, item, projectile and recipe IDs are absent (`AmmoSet_ImpactShellsSniper`, `Ammo_ImpactShellsSniper`, `Bullet_ImpactShellsSniper`, `MakeAmmo_ImpactShellsSniper`). Save Our Ship 2 now uses its shuttle projectile definitions in place of `Bullet_Shuttle_Plasma_CE` and `Bullet_Shuttle_Laser_CE`. Saves referencing these six removed definitions may report missing references. There is no automatic migration for them.
 
-## Validation
+## Validation and playtesting
 
-From the workspace root:
+The solution built successfully. All 290 standalone cases passed with the pending warmup ownership changes present. Those local changes are separate from the merge commit. All 252 changed XML files parsed successfully, the merged English keys were unique, and the load-layout test passed on both the source and packaged trees. The two Rimsenal selectors each matched a single launcher in the available rifle definitions and in a fixture using the updated component name.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File Custom/Scripts/Build.ps1 -Target CombatExtended
-```
+In-game acceptance remains open. Check a fresh 1.7 colony and a copy of an existing save, including saved parry state and projectiles with missing launchers. Exercise pawn and turret warmups, modified-range shots, bipod deployment, moving targets, Rimsenal launchers, SOS2 shuttles and both Gravship chapters with their corresponding mods active. Offline tests cannot confirm live Harmony patch application or external mod compatibility.
 
-Result: `Build is OK` against the existing frozen references. The initial sandboxed attempt could not reach NuGet; the same build succeeded with network access.
-
-The built standalone test runner was invoked from the mod root:
-
-```powershell
-& .\Source\Tests\bin\Debug\net9.0\Tests.exe -class Tests.LoadFoldersXmlTests -noLogo -noColor
-```
-
-Result: 1 passed, 0 failed. The test checks load-folder existence, duplicate registrations, and relative XML path collisions. Additional focused checks parsed all 73 changed XML files, checked all 776 load-folder entries, confirmed that no existing defName disappeared across changed files, and compared both fork-specific files against the pre-merge HEAD contents. Eleven imported trailing-whitespace lines were trimmed across six XML files and one C# comment without changing their content beyond whitespace.
-
-No game, deployment, or publication was run. Manual acceptance remains: moving and leaning target combat, unique-weapon generation and save reload, the ancient mercenary quest, shield behavior at map edges, and relevant optional-mod patch application. Def syntax and compilation do not establish that external mods' patch targets still match their installed versions.
+Earlier integration notes for players remain in [Upstream updates](../wiki/Upstream-updates.md).
