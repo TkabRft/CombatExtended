@@ -14,6 +14,7 @@ using CombatExtended.Utilities;
 using RimWorld.Planet;
 
 namespace CombatExtended;
+
 public partial class Verb_LaunchProjectileCE : Verb
 {
 
@@ -1247,8 +1248,8 @@ public partial class Verb_LaunchProjectileCE : Verb
                     ShotSpeed,
                     spreadDegrees,
                     aperatureSize,
-                    EquipmentSource);
-
+                    EquipmentSource,
+                    effectiveRange: EffectiveRange);
             }
             else
             {

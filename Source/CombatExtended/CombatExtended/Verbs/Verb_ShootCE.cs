@@ -8,6 +8,7 @@ using Verse.Sound;
 using CombatExtended.Utilities;
 
 namespace CombatExtended;
+
 public class Verb_ShootCE : Verb_LaunchProjectileCE
 {
     #region Constants

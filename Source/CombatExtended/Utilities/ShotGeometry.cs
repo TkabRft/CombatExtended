@@ -17,6 +17,7 @@ internal readonly struct ShotVector
 internal static class ShotGeometry
 {
     internal const double Degrees = 180 / Math.PI;
+    internal static float RayRange(float effectiveRange, float baseRange) => effectiveRange > 0f ? effectiveRange : baseRange;
     internal static double Rotation(ShotVector delta) => Math.Atan2(-delta.X, delta.Z) * Degrees;
 
     internal static double Elevation(double range, double height, double speed, double gravity, bool instant, bool overhead = false)

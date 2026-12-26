@@ -72,6 +72,19 @@ public class BurstEstimateTests
         Assert.Equal(0, BurstHitEstimator.Estimate(input));
     }
 
+    [Theory]
+    [InlineData(40f, 20f, 40f)]
+    [InlineData(20f, 40f, 20f)]
+    [InlineData(0f, 40f, 40f)]
+    public void InstantShotAndEstimateShareEffectiveRange(float effectiveRange, float baseRange, float expected)
+    {
+        var input = Scene();
+        input.Recoil = input.Sway = input.Spread = 0;
+        input.RayRange = ShotGeometry.RayRange(effectiveRange, baseRange);
+        Assert.Equal(expected, input.RayRange);
+        Assert.Equal(expected > 30 ? 1f : 0f, BurstHitEstimator.Estimate(input));
+    }
+
     [Fact]
     public void CleanBallisticShotsUseFlightTimeAndMovingCollisionBounds()
     {

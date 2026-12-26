@@ -9,6 +9,7 @@ using RimWorld.Planet;
 using CombatExtended.Utilities;
 
 namespace CombatExtended;
+
 public class ShiftVecReport
 {
     public LocalTargetInfo target = null;

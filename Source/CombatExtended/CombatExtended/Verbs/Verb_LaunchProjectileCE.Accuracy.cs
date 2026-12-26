@@ -41,7 +41,7 @@ public partial class Verb_LaunchProjectileCE
             Ballistic = worker == typeof(BallisticsTrajectoryWorker),
             TrackingSpeed = UsesBurstTracking ? TrackingSpeed : 0,
             Limited = !UsesBurstTracking || Controller.settings.LimitTrackingSpeed,
-            LegacyLocked = !UsesBurstTracking, RayRange = verbProps.range,
+            LegacyLocked = !UsesBurstTracking, RayRange = ShotGeometry.RayRange(report.maxRange, verbProps.range),
             AimHeight = GetTargetHeight(target, report.cover, report.roofed, position),
             TickPhase = Find.TickManager.TicksAbs + Shooter.thingIDNumber,
             Handling = ShootingAccuracy, Aiming = report.aimingAccuracy, Sights = report.sightsEfficiency,

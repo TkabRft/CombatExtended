@@ -6,6 +6,7 @@ using Verse;
 using CombatExtended.Utilities;
 
 namespace CombatExtended;
+
 public class StatWorker_MeleeStats : StatWorker
 {
     public override bool IsDisabledFor(Thing thing)
