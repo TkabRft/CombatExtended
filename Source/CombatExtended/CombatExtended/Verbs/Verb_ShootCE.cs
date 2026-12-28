@@ -324,8 +324,9 @@ public class Verb_ShootCE : Verb_LaunchProjectileCE
             lastRecoilDeg = 0;
             return;
         }
-        if (BurstWarmupTicksLeft <= 0)
+        if (!TryCaptureOwnedWarmup(out var warmup))
         {
+            CancelSubsequentShotWarmup();
             return;
         }
         Vector3 u = caster.TrueCenter();
@@ -348,15 +349,20 @@ public class Verb_ShootCE : Verb_LaunchProjectileCE
         //how easy it is to control vertical recoil
         float recoilFactor = SubsequentShotRecoilCurve.Evaluate(lastRecoilDeg) * Controller.settings.FasterRepeatShotsRecoilMult;
 
+        if (!warmup.IsCurrent)
+        {
+            CancelSubsequentShotWarmup();
+            return;
+        }
         float reduction = subsequentShotState.GetWarmupMultiplier(angleFactor, recoilFactor, maxReduction);
         if (Controller.settings.DebugSubsequentShotLogging)
         {
             Log.Message($"{caster?.LabelShort} ({EquipmentSource?.LabelShort}) SS:\nreduction {reduction}; storedShotReduction {storedShotReduction}; maxReduction {maxReduction}; lastRecoilDeg {lastRecoilDeg}; angle factor {angleFactor}; recoil factor {recoilFactor}");
         }
 
-        if (reduction < 1.0f)
+        if (!warmup.TryApply(reduction))
         {
-            this.BurstWarmupTicksLeft = (int)(BurstWarmupTicksLeft * reduction);
+            CancelSubsequentShotWarmup();
         }
 
     }
