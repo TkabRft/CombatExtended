@@ -1,6 +1,6 @@
 # Melee stat displays
 
-code-synced: 2026-10-20
+code-synced: 2026-12-28
 
 Status: implemented.
 
@@ -23,6 +23,24 @@ The explanation shows each attack's damage variation only when its damage actual
 
 These are untargeted ordinary-attack estimates, before enemy armor and target-dependent defenses. They do not predict critical attacks or measured damage against a particular opponent.
 
+## Custom Weapons Expanded
+
+Custom Weapons Expanded (CWE) 0.10.6 supplies the melee tools of an individual modular weapon. Fitting a bayonet can replace barrel strikes with blade and point attacks. Damage ranges, sustained DPS, penetration and their explanations use the selected tools for that request. Another weapon with the same definition keeps its own attacks.
+
+The CWE patch `Patch_CE_ModuleToolStats` resolves `CE_Utility.GetThingDefTools(ThingDef)` by name and creates a delegate returning `List<Tool>`. Keep one internal static method with this signature. Removing it breaks initialization of the CWE compatibility assembly. Restoring the method alone leaves the transpiler without access to the weapon request.
+
+Each target below must contain exactly one direct lookup in its own method body. Keep the targets as instance methods with `StatRequest` as their first argument. CWE loads argument 1 and replaces the lookup with `ToolsFor(ThingDef, StatRequest)`. Moving it into a helper, iterator or lambda prevents CWE from finding it.
+
+| Worker | Methods | Lookup |
+| --- | --- | --- |
+| `StatWorker_MeleeDamageAverage` | `ShouldShowFor`, `GetValueUnfinalized`, `GetExplanationUnfinalized` | Call `CE_Utility.GetThingDefTools` |
+| `StatWorker_MeleeArmorPenetration` | `ShouldShowFor`, `GetExplanationUnfinalized`, `GetFinalDisplayValue` | Call `CE_Utility.GetThingDefTools` |
+| `StatWorker_MeleeDamage` | `GetExplanationUnfinalized`, `GetFinalDisplayValue` | Read `ThingDef.tools` |
+
+The two `ShouldShowFor` overrides give CWE distinct targets. They preserve the base visibility decision and can also show an enabled weapon stat when a module supplies a melee tool absent from the definition. A copied list of the original tools or a new ranged-only attachment cannot enable a hidden row.
+
+CWE obtains `CompEquippable.Tools` for weapons with dynamic traits and uses the CE delegate as its fallback. CE combines the selected tools with the weapon's independent verbs, then filters for melee attacks. An empty selection keeps removed attacks out of the report. Only a missing instance-specific attack sequence selects the existing definition or implant path. Pawn reports still use the pawn's available verbs. CE stores no per-definition module state and has no assembly dependency on CWE or Customize Weapon Framework.
+
 ## Armor penetration
 
 For pawn requests, `StatWorker_MeleeArmorPenetration` averages each available CE melee verb's existing `ArmorPenetrationSharp` and `ArmorPenetrationBlunt` properties using its selection weight. The worker does not reapply skill, material, or other multipliers to those final values. This intentionally preserves the combat implementation's current skill-level convention.
@@ -39,20 +57,22 @@ Display-only arithmetic and provider selection live in `Utilities/MeleeStatMath.
 
 “Adjusted for weapon” appears only for a weapon whose adjusted damage differs from its base damage. Natural attacks and implants do not label pawn-derived changes as weapon adjustments. Tool/maneuver labels, units, and explanation text use existing localization facilities; existing translation keys are unchanged.
 
-The public `StatWorker_MeleeDamageBase.GetAdjustedDamage(ToolCE, Thing)` method retains its original signature and implementation for existing callers. There are no new Harmony hooks, dependency changes, setting changes, renamed identifiers, or intentional save-data migrations. No third-party support status is changed by this integration.
+The public `StatWorker_MeleeDamageBase.GetAdjustedDamage(ToolCE, Thing)` method and the protected `GetDamageReports(StatRequest)` entry point remain available to existing callers. CE adds no Harmony hooks, dependencies, settings or save-data migrations.
 
 ## Validation
 
-- The prescribed solution build passed against the existing frozen references.
-- `Tests.MeleeStatTests`: 29 passed, zero failed. Coverage includes missing equipment factors, zero/non-unit penetration, weighted runtime penetration, natural and equipped damage variation, enabled unarmed bonuses, mixed attacks with unequal cooldowns, single hit-chance application, skillless-pawn inputs, invalid/empty attack sets, provider selection, and explanation-suppression decisions.
-- `Tests.LoadFoldersXmlTests`: one passed, zero failed against the source load layout.
-- Changed XML parsed successfully, and the three intended DPS/penetration worker bindings were checked.
-- Static comparisons confirmed unchanged melee combat source, unchanged public damage-helper behavior, unchanged dependency pins, and unchanged fork-specific Rimsenal files. No save keys or Harmony patches were introduced.
-- The runtime package passed XML, required-assembly, load-path, metadata, and SHA-256 validation.
+- The solution build passed against the RimWorld 1.7 references with the existing dependency pins.
+- All 33 `Tests.MeleeStatTests` cases passed. They cover weighted damage and penetration, cooldown and hit chance, implant providers, tool replacement and removal, visibility, independent weapon inputs, and mixed tool types.
+- Static inspection against CWE 0.10.6 confirmed the delegate signature and all eight distinct targets in the compiled and packaged CE assemblies. Each lookup feeds the visibility check or the attack list used by the report.
+- `Tests.LoadFoldersXmlTests` passed for the source and packaged layouts. Package XML, required assemblies, load paths, metadata and file hashes passed validation.
 
-The regression tests link production display helpers into the existing standalone test project. They do not instantiate RimWorld recipe or verb objects; compilation verifies the actual game API calls. No game, deployment, or publication was run. Vanilla stat XML was unavailable for checking the XML patch targets against the actual game defs.
+The standalone tests link production display helpers and use test inputs in place of RimWorld objects. Static inspection checks the compiled lookup sites. Applying the transpiler and inspecting the resulting stat cards require a live game.
 
 ## Remaining manual acceptance
+
+With CWE enabled, check for the successful CWE compatibility initialization message and the absence of `Patch_CE_ModuleToolStats` exceptions and `No tool lookup found` warnings. Check underbarrel ammunition and bipod initialization as well.
+
+Compare two identical supported rifles. Fit the Underbarrel Knife (`CWE_Trait_Knife`) to one rifle. Verify that blade and point attacks appear and replaced barrel and muzzle attacks disappear in the detailed breakdown. Compare the damage, DPS and penetration summaries with their explanations. Check the second rifle, equip the modified rifle, remove the knife and verify the original values return. Repeat after a save reload. Check ordinary weapon previews with CWE and its framework disabled.
 
 Inspect pawn and weapon stat screens for unarmed humans at low and high melee skill, ordinary weapons and mixed weapon/natural attacks, different materials and qualities, installed and uninstalled melee implants, animals, and mechanoids. Check final values, tool-selection percentages, zero sharp penetration, and suppression of redundant adjustment/variation lines. Include a verb-only implant provider when an appropriate mod is available.
 
