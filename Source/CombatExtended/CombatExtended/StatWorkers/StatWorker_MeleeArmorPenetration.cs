@@ -25,7 +25,15 @@ public class StatWorker_MeleeArmorPenetration : StatWorker_MeleeStats
         internal float SkillFactor;
     }
 
-    private List<PenetrationReport> GetReports(StatRequest req)
+    // CWE patches each override separately and replaces the tool lookup in its body.
+    public override bool ShouldShowFor(StatRequest req)
+    {
+        return base.ShouldShowFor(req) ||
+               (WeaponForToolLookup(req) is { } weapon && CanShowModuleStats(req) &&
+                HasModuleMeleeAttack(weapon, CE_Utility.GetThingDefTools(weapon)));
+    }
+
+    private List<PenetrationReport> GetReports(StatRequest req, IEnumerable<VerbUtility.VerbPropertiesWithSource> weaponAttacks)
     {
         var reports = new List<PenetrationReport>();
         if (req.Def is not ThingDef thingDef)
@@ -60,7 +68,7 @@ public class StatWorker_MeleeArmorPenetration : StatWorker_MeleeStats
         {
             var equipmentFactor = req.HasThing ? req.Thing.GetStatValue(CE_StatDefOf.MeleePenetrationFactor)
                 : thingDef.GetStatValueAbstract(CE_StatDefOf.MeleePenetrationFactor, req.StuffDef);
-            foreach (var vps in AllMeleeVerbPropsWithSource(thingDef))
+            foreach (var vps in weaponAttacks ?? AllMeleeVerbPropsWithSource(thingDef))
             {
                 var weight = AdjustedMeleeSelectionWeight(vps, pawn, req);
                 if (!MeleeStatMath.Positive(weight))
@@ -89,7 +97,10 @@ public class StatWorker_MeleeArmorPenetration : StatWorker_MeleeStats
 
     public override string GetExplanationUnfinalized(StatRequest req, ToStringNumberSense numberSense)
     {
-        var reports = GetReports(req);
+        // Keep the direct call here so CWE can substitute this instance's tools.
+        var attacks = WeaponForToolLookup(req) is { } weapon
+            ? MeleeVerbProps(weapon.Verbs, CE_Utility.GetThingDefTools(weapon)) : null;
+        var reports = GetReports(req, attacks);
         double totalWeight = reports.Sum(report => (double)report.Weight);
         var builder = new StringBuilder();
         foreach (var report in reports)
@@ -143,7 +154,10 @@ public class StatWorker_MeleeArmorPenetration : StatWorker_MeleeStats
 
     private string GetFinalDisplayValue(StatRequest req)
     {
-        var reports = GetReports(req);
+        // Keep the direct call here so CWE can substitute this instance's tools.
+        var attacks = WeaponForToolLookup(req) is { } weapon
+            ? MeleeVerbProps(weapon.Verbs, CE_Utility.GetThingDefTools(weapon)) : null;
+        var reports = GetReports(req, attacks);
         return MeleeStatMath.Average(reports, report => report.Weight, report => report.Sharp).ToStringByStyle(ToStringStyle.FloatMaxTwo)
             + " " + "CE_mmRHA".Translate() + ", "
             + MeleeStatMath.Average(reports, report => report.Weight, report => report.Blunt).ToStringByStyle(ToStringStyle.FloatMaxTwo)

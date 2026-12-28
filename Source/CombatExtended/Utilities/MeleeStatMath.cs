@@ -72,6 +72,15 @@ internal static class MeleeStatMath
         return total > 0 ? (float)(weighted / total) : 0f;
     }
 
+    // A selected tool list is a full replacement, even when the module removed every tool.
+    internal static IEnumerable<TAttack> MeleeAttacks<TVerb, TTool, TAttack>(
+        List<TVerb> verbs, List<TTool> tools,
+        Func<List<TVerb>, List<TTool>, IEnumerable<TAttack>> getAttacks, Func<TAttack, bool> isMelee) =>
+        getAttacks(verbs ?? new List<TVerb>(), tools ?? new List<TTool>()).Where(isMelee);
+
+    internal static bool HasAddedTool<T>(List<T> original, IEnumerable<T> meleeTools) where T : class =>
+        meleeTools.Any(tool => tool != null && original?.Contains(tool) != true);
+
     // A recipe may not install a hediff, and a verb giver may contain only ranged verbs.
     internal static List<TVerb> FirstMeleeProvider<TProvider, TVerb>(IEnumerable<TProvider> providers,
         Func<TProvider, IEnumerable<TVerb>> meleeVerbs) where TProvider : class

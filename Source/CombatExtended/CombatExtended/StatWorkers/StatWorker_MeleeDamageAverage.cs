@@ -8,16 +8,30 @@ namespace CombatExtended;
 
 public class StatWorker_MeleeDamageAverage : StatWorker_MeleeDamageBase
 {
+    // CWE patches each override separately and replaces the tool lookup in its body.
+    public override bool ShouldShowFor(StatRequest req)
+    {
+        return base.ShouldShowFor(req) ||
+               (WeaponForToolLookup(req) is { } weapon && CanShowModuleStats(req) &&
+                HasModuleMeleeAttack(weapon, CE_Utility.GetThingDefTools(weapon)));
+    }
+
     public override float GetValueUnfinalized(StatRequest req, bool applyPostProcess = true)
     {
         var pawn = GetCurrentWielder(req);
-        return MeleeStatMath.Dps(GetDamageReports(req).Select(report => report.Attack),
+        // Keep the direct call here so CWE can substitute this instance's tools.
+        var attacks = WeaponForToolLookup(req) is { } weapon
+            ? MeleeVerbProps(weapon.Verbs, CE_Utility.GetThingDefTools(weapon)) : null;
+        return MeleeStatMath.Dps(GetDamageReportsForAttacks(req, attacks).Select(report => report.Attack),
             pawn?.GetStatValue(StatDefOf.MeleeHitChance) ?? 1f);
     }
 
     public override string GetExplanationUnfinalized(StatRequest req, ToStringNumberSense numberSense)
     {
-        var reports = GetDamageReports(req);
+        // Keep the direct call here so CWE can substitute this instance's tools.
+        var attacks = WeaponForToolLookup(req) is { } weapon
+            ? MeleeVerbProps(weapon.Verbs, CE_Utility.GetThingDefTools(weapon)) : null;
+        var reports = GetDamageReportsForAttacks(req, attacks);
         var builder = new StringBuilder();
         var pawn = GetCurrentWielder(req);
         var skill = pawn?.skills?.GetSkill(SkillDefOf.Melee).Level ?? -1;

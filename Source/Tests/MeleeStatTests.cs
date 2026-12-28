@@ -139,6 +139,71 @@ public class MeleeStatTests
         Assert.Empty(MeleeStatMath.FirstMeleeProvider(new Provider[] { null, new() }, provider => provider.Verbs));
     }
 
+    // Stand in for VerbUtility: a verb can exist independently of a weapon tool.
+    private sealed record TestTool(string Name, float Power, float? Sharp = null, bool Melee = true);
+    private sealed record TestVerb(bool Melee, TestTool Tool = null);
+
+    private static IEnumerable<TestVerb> Attacks(List<TestTool> tools, List<TestVerb> verbs = null) =>
+        MeleeStatMath.MeleeAttacks(verbs, tools,
+            (native, selected) => native.Concat(selected.Select(tool => new TestVerb(tool.Melee, tool))),
+            attack => attack.Melee);
+
+    [Fact]
+    public void ModuleReplacementIsLocalToEachWeaponAndReversible()
+    {
+        var stock = new TestTool("stock", 4);
+        var barrel = new TestTool("barrel", 6);
+        var blade = new TestTool("bayonet blade", 10, 0.30f);
+        var point = new TestTool("bayonet point", 11, 0.40f);
+        List<TestTool> original = [stock, barrel];
+        var first = Attacks([stock, blade, point]);
+        var second = Attacks(original.ToList());
+
+        Assert.Equal(new[] { stock, blade, point }, first.Select(a => a.Tool));
+        Assert.Equal(new[] { stock, barrel }, second.Select(a => a.Tool));
+        Assert.True(MeleeStatMath.HasAddedTool(original, first.Select(a => a.Tool)));
+        Assert.False(MeleeStatMath.HasAddedTool(original, second.Select(a => a.Tool)));
+        Assert.Equal(second, Attacks(original));
+        Assert.Equal(new[] { stock, barrel }, original);
+    }
+
+    [Fact]
+    public void OnlyNewMeleeToolsCanExtendVisibility()
+    {
+        var barrel = new TestTool("barrel", 6);
+        var launcher = new TestTool("launcher", 25, Melee: false);
+        var knife = new TestTool("knife", 12);
+        List<TestTool> original = [barrel];
+        Assert.False(MeleeStatMath.HasAddedTool(original, Attacks([barrel, launcher]).Select(a => a.Tool)));
+        Assert.False(MeleeStatMath.HasAddedTool(original, Attacks([]).Select(a => a.Tool)));
+        Assert.True(MeleeStatMath.HasAddedTool<TestTool>(null, Attacks([knife]).Select(a => a.Tool)));
+        Assert.Equal(knife, Assert.Single(Attacks([knife])).Tool);
+    }
+
+    [Fact]
+    public void RemovedToolsStayAbsentWhileIndependentMeleeVerbsSurvive()
+    {
+        var melee = new TestVerb(true);
+        List<TestVerb> verbs = [new(false), melee];
+        Assert.Same(melee, Assert.Single(Attacks([], verbs)));
+        Assert.Same(melee, Assert.Single(Attacks(null, verbs)));
+        Assert.Empty(Attacks(null));
+        Assert.Empty(Attacks([]));
+        Assert.False(MeleeStatMath.HasAddedTool<TestTool>(null, Attacks([], verbs).Select(a => a.Tool)));
+    }
+
+    [Fact]
+    public void MixedToolTypesContributeToDamageButOnlyCeToolsSupplyPenetration()
+    {
+        var attacks = Attacks([new("stock", 4), new("blade", 10, 0.30f), new("point", 11, 0.40f)]).ToList();
+        var dps = MeleeStatMath.Dps(attacks.Select(a =>
+            new MeleeStatMath.Attack(1, a.Tool.Power, 1, true, 1, 1, 0)), 1);
+        var sharp = MeleeStatMath.Average(attacks, _ => 1, a =>
+            MeleeStatMath.Penetration(a.Tool.Sharp ?? 0, 1, 1, 1));
+        Assert.Equal(25f / 3f, dps, 5);
+        Assert.Equal(0.70f / 3f, sharp, 5);
+    }
+
     private sealed class Provider
     {
         internal IEnumerable<int> Verbs;

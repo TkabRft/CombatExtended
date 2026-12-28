@@ -72,7 +72,10 @@ public class StatWorker_MeleeDamageBase : StatWorker_MeleeStats
         internal MeleeStatMath.Attack Attack;
     }
 
-    protected List<DamageReport> GetDamageReports(StatRequest req)
+    protected List<DamageReport> GetDamageReports(StatRequest req) => GetDamageReportsForAttacks(req, null);
+
+    private protected List<DamageReport> GetDamageReportsForAttacks(StatRequest req,
+        IEnumerable<VerbUtility.VerbPropertiesWithSource> weaponAttacks)
     {
         var reports = new List<DamageReport>();
         if (req.Def is not ThingDef thingDef)
@@ -112,7 +115,7 @@ public class StatWorker_MeleeDamageBase : StatWorker_MeleeStats
         }
         else
         {
-            foreach (var vps in AllMeleeVerbPropsWithSource(thingDef))
+            foreach (var vps in weaponAttacks ?? AllMeleeVerbPropsWithSource(thingDef))
             {
                 Add(vps.tool, vps.maneuver, AdjustedMeleeSelectionWeight(vps, pawn, req),
                     AdjustedMeleeDamageAmount(vps, pawn, req), AdjustedCooldown(vps, pawn, req),

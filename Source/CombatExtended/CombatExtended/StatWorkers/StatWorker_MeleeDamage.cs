@@ -16,7 +16,10 @@ public class StatWorker_MeleeDamage : StatWorker_MeleeDamageBase
     public override string GetExplanationUnfinalized(StatRequest req, ToStringNumberSense numberSense)
     {
         var builder = new StringBuilder();
-        foreach (var report in GetDamageReports(req))
+        // Keep the field read here so CWE can substitute this instance's tools.
+        var attacks = WeaponForToolLookup(req) is { } weapon
+            ? MeleeVerbProps(weapon.Verbs, weapon.tools) : null;
+        foreach (var report in GetDamageReportsForAttacks(req, attacks))
         {
             AppendDamageExplanation(builder, report);
             var attack = report.Attack;
@@ -39,7 +42,10 @@ public class StatWorker_MeleeDamage : StatWorker_MeleeDamageBase
 
     private string GetFinalDisplayValue(StatRequest req)
     {
-        var reports = GetDamageReports(req);
+        // Keep the field read here so CWE can substitute this instance's tools.
+        var attacks = WeaponForToolLookup(req) is { } weapon
+            ? MeleeVerbProps(weapon.Verbs, weapon.tools) : null;
+        var reports = GetDamageReportsForAttacks(req, attacks);
         return reports.Count == 0 ? "" : FormatRange(reports.Min(report => report.Attack.MinimumDamage),
             reports.Max(report => report.Attack.MaximumDamage));
     }

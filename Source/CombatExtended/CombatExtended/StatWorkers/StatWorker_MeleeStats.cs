@@ -26,6 +26,19 @@ public class StatWorker_MeleeStats : StatWorker
                req.Def is ThingDef { isTechHediff: true } thingDef && AllMeleeVerbPropsWithSource(thingDef).Any();
     }
 
+    // Only weapon instances can supply module tools. Pawns, implants and def previews
+    // keep their own verb sources, including verb-only implant providers.
+    private protected static ThingDef WeaponForToolLookup(StatRequest req) =>
+        req.HasThing && req.Thing is not Pawn && req.Def is ThingDef { IsWeapon: true, isTechHediff: false } weapon
+            ? weapon : null;
+
+    private protected bool CanShowModuleStats(StatRequest req) =>
+        stat.category == StatCategoryDefOf.Weapon && !IsDisabledFor(req.Thing);
+
+    private protected static bool HasModuleMeleeAttack(ThingDef weapon, List<Tool> tools) =>
+        tools is { Count: > 0 } && MeleeStatMath.HasAddedTool(weapon.tools,
+            MeleeVerbProps(weapon.Verbs, tools).Select(vps => vps.tool));
+
     /// <summary>
     /// Get all melee verbs provided by a given weapon or tech hediff (e.g. artificial body part).
     /// </summary>
@@ -47,9 +60,10 @@ public class StatWorker_MeleeStats : StatWorker
         return MeleeVerbProps(thingDef.Verbs, thingDef.tools);
     }
 
-    private static IEnumerable<VerbUtility.VerbPropertiesWithSource> MeleeVerbProps(List<VerbProperties> verbs, List<Tool> tools) =>
-        VerbUtility.GetAllVerbProperties(verbs ?? new List<VerbProperties>(), tools ?? new List<Tool>())
-            .Where(vps => vps.verbProps?.IsMeleeAttack == true);
+    private protected static IEnumerable<VerbUtility.VerbPropertiesWithSource> MeleeVerbProps(List<VerbProperties> verbs, List<Tool> tools) =>
+        MeleeStatMath.MeleeAttacks(verbs, tools,
+            static (nativeVerbs, selectedTools) => VerbUtility.GetAllVerbProperties(nativeVerbs, selectedTools),
+            static vps => vps.verbProps?.IsMeleeAttack == true);
 
     /// <summary>
     /// Get the selection weight fir a single VerbProperties + Tool combination of a weapon,

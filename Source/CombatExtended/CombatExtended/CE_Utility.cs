@@ -1795,6 +1795,22 @@ public static partial class CE_Utility
         return totalShieldDamage;
     }
 
+    // CWE resolves this exact method by name and uses it for non-modular weapons.
+    internal static List<Tool> GetThingDefTools(ThingDef thingDef)
+    {
+        if (thingDef == null)
+        {
+            return new List<Tool>();
+        }
+        if (thingDef.isTechHediff)
+        {
+            return GetTechHediffTools(thingDef);
+        }
+        return thingDef.IsWeapon || thingDef.category == ThingCategory.Pawn
+            ? thingDef.tools?.ToList()
+            : new List<Tool>();
+    }
+
     internal static List<Tool> GetTechHediffTools(ThingDef thingDef)
     {
         List<Tool> techHediffTools = new List<Tool>();
